@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Floor Interaction Prototype</title>
+
+<style>
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+background:black;
+font-family:Arial;
+overflow:hidden;
+}
+
+#game{
+width:100vw;
+height:100vh;
+position:relative;
+}
+
+/* BUTTONS */
+
+.topBtn{
+position:absolute;
+top:15px;
+padding:12px 20px;
+background:#8cff00;
+border:none;
+font-weight:bold;
+cursor:pointer;
+box-shadow:0 0 10px #8cff00;
+}
+
+#figmaBtn{left:15px;}
+#addPlayer{right:15px;}
+
+/* TIMER */
+
+#timer{
+position:absolute;
+top:18px;
+left:50%;
+transform:translateX(-50%);
+color:#8cff00;
+font-size:34px;
+font-weight:bold;
+text-shadow:0 0 10px #8cff00;
+}
+
+/* PLAY AREA */
+
+#playArea{
+position:absolute;
+top:80px;
+bottom:0;
+left:0;
+right:0;
+}
+
+/* DIVIDERS */
+
+.divider{
+position:absolute;
+top:0;
+bottom:0;
+width:6px;
+background:#8cff00;
+box-shadow:0 0 12px #8cff00,0 0 25px #8cff00;
+}
+
+/* SCORES */
+
+.playerScore{
+position:absolute;
+top:10px;
+transform:translateX(-50%);
+font-size:26px;
+font-weight:bold;
+}
+
+/* PLAYER PAD */
+
+.playerPad{
+position:absolute;
+bottom:40px;
+width:140px;
+height:50px;
+border-radius:8px;
+display:flex;
+align-items:center;
+justify-content:center;
+font-weight:bold;
+transform:translateX(-50%);
+}
+
+/* ARROW TILE */
+
+.tile{
+position:absolute;
+width:80px;
+height:80px;
+border-radius:10px;
+cursor:pointer;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:40px;
+font-weight:bold;
+color:white;
+background:black;
+animation:fall linear forwards;
+}
+
+@keyframes fall{
+0%{transform:translateY(-80px);}
+100%{transform:translateY(calc(100vh - 150px));}
+}
+
+/* GAME OVER */
+
+.gameOver{
+position:absolute;
+top:55%;
+left:50%;
+transform:translate(-50%,-50%);
+font-size:52px;
+font-weight:bold;
+white-space:nowrap;
+letter-spacing:3px;
+z-index:10;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+<button id="figmaBtn" class="topBtn">Go Back to Figma</button>
+<button id="addPlayer" class="topBtn">Add Player</button>
+
+<div id="timer">120</div>
+
+<div id="playArea"></div>
+
+</div>
+
+<script>
+
+var playArea=document.getElementById("playArea")
+
+var maxPlayers=4
+var activePlayers=0
+
+var colors=["#8cff00","#00eaff","#ff00ff","#ff9900"]
+
+var scores=[0,0,0,0]
+var misses=[0,0,0,0]
+var playerActive=[false,false,false,false]
+
+var columns=[]
+
+var time=120
+var gameEnded=false
+
+var arrows=["⬅","➡","⬆","⬇"]
+
+/* FIGMA LINK */
+
+document.getElementById("figmaBtn").onclick=function(){
+window.open("https://www.figma.com/design/vSRQxjppkrskB9t88jU76b/IXD-5205-0NA-Kinetic-Energy-Co.--Group-9--Milestone-6----Mid-Fidelity?node-id=0-1&p=f&t=aXL3PXfE4JnH9yHA-0","_blank")
+}
+
+/* BUILD COLUMNS */
+
+function buildLayout(){
+
+playArea.innerHTML=""
+columns=[]
+
+var width=playArea.clientWidth
+var columnWidth=width/maxPlayers
+
+for(var i=1;i<maxPlayers;i++){
+
+var divider=document.createElement("div")
+divider.className="divider"
+divider.style.left=(columnWidth*i-3)+"px"
+
+playArea.appendChild(divider)
+
+}
+
+for(var j=0;j<maxPlayers;j++){
+
+var left=columnWidth*j
+var right=columnWidth*(j+1)
+var center=(left+right)/2
+
+columns.push({
+center:center,
+left:left,
+width:columnWidth
+})
+
+}
+
+}
+
+/* ADD PLAYER */
+
+function addPlayer(){
+
+if(activePlayers>=maxPlayers)return
+
+var i=activePlayers
+var color=colors[i]
+var col=columns[i]
+
+playerActive[i]=true
+
+var pad=document.createElement("div")
+pad.className="playerPad"
+pad.style.left=col.center+"px"
+pad.style.background=color
+pad.style.boxShadow="0 0 10px "+color+",0 0 25px "+color
+pad.innerHTML="PLAYER "+(i+1)
+
+playArea.appendChild(pad)
+
+var score=document.createElement("div")
+score.className="playerScore"
+score.style.left=col.center+"px"
+score.style.color=color
+score.id="score"+i
+score.innerHTML="P"+(i+1)+": 0"
+
+playArea.appendChild(score)
+
+activePlayers++
+
+}
+
+document.getElementById("addPlayer").onclick=addPlayer
+
+/* TIMER */
+
+setInterval(function(){
+
+if(gameEnded)return
+
+time--
+
+document.getElementById("timer").innerHTML=time
+
+if(time<=0){
+
+gameEnded=true
+alert("Game Over")
+
+}
+
+},1000)
+
+/* CREATE TILE */
+
+function createTile(player){
+
+if(!playerActive[player] || gameEnded)return
+
+var col=columns[player]
+var color=colors[player]
+
+var tile=document.createElement("div")
+
+tile.className="tile"
+
+/* RANDOM POSITION IN LANE */
+
+var positions=[0.25,0.5,0.75]
+var pos=positions[Math.floor(Math.random()*positions.length)]
+
+tile.style.left=(col.left + col.width*pos - 40)+"px"
+
+tile.style.border="3px solid "+color
+tile.style.boxShadow="0 0 10px "+color+",0 0 25px "+color
+tile.style.animationDuration=(7+Math.random()*3)+"s"
+
+var arrow=arrows[Math.floor(Math.random()*arrows.length)]
+tile.innerHTML=arrow
+
+tile.clicked=false
+
+tile.onclick=function(){
+
+if(!playerActive[player])return
+
+tile.clicked=true
+
+scores[player]++
+
+document.getElementById("score"+player).innerHTML="P"+(player+1)+": "+scores[player]
+
+tile.remove()
+
+}
+
+tile.addEventListener("animationend",function(){
+
+if(!tile.clicked){
+
+misses[player]++
+
+if(misses[player]>=4){
+
+playerActive[player]=false
+showGameOver(player)
+
+}
+
+}
+
+tile.remove()
+
+})
+
+playArea.appendChild(tile)
+
+}
+
+/* GAME OVER */
+
+function showGameOver(player){
+
+var col=columns[player]
+
+var msg=document.createElement("div")
+msg.className="gameOver"
+
+msg.style.left=col.center+"px"
+msg.style.color=colors[player]
+msg.style.textShadow="0 0 15px "+colors[player]
+
+msg.innerHTML="GAME OVER"
+
+playArea.appendChild(msg)
+
+}
+
+/* SPAWN */
+
+function spawn(){
+
+if(gameEnded)return
+
+for(var i=0;i<activePlayers;i++){
+
+if(playerActive[i]){
+
+if(Math.random()<0.65){
+createTile(i)
+}
+
+}
+
+}
+
+setTimeout(spawn,900)
+
+}
+
+/* START */
+
+function start(){
+
+buildLayout()
+
+addPlayer()
+
+spawn()
+
+}
+
+start()
+
+</script>
+
+</body>
+</html>
